@@ -139,9 +139,8 @@ h2.sec:first-child{ margin-top:6px; }
 
   <section class="view" id="v-list" aria-label="القايمة">
     <div class="chips" id="filter">
-      <button data-f="all" class="on">الكل</button>
-      <button data-f="open">لسه محتاجها</button>
-      <button data-f="bought">اتجابت</button>
+      <button data-f="want" class="on">عايزه</button>
+      <button data-f="bought">اتجاب</button>
     </div>
     <p class="total" id="total"></p>
     <h2 class="sec">الأهم</h2>
@@ -195,11 +194,7 @@ var WEEK_START = iso(startOfWeek(today));
 var TODAY_IDX = (today.getDay()+1)%7;
 var WEEK = [0,1,2,3,4,5,6].map(function(i){ return addDays(startOfWeek(today), i); });
 
-var SEED = [
-  { title:'لمبة LED رول لستيج حفلة آخر السنة', kind:'need', priority:'top' },
-  { title:'شاحن 20 واط USB-C', detail:'يفضل براند معروف زي أنكر أو بيسوس', kind:'need', priority:'mid' },
-  { title:'كابل USB-C to Lightning', detail:'للآيفون 13، ويكون معتمد MFi', kind:'need', priority:'mid' }
-];
+var SEED = [];
 
 function norm(raw){
   var kind = (raw.kind==='weekly'||raw.kind==='need') ? raw.kind : 'daily';
@@ -319,18 +314,18 @@ function renderWeek(){
   fillList(document.getElementById('rowsWeek'), items, 'مفيش مهام لليوم ده لسه.');
 }
 
-var filter = 'all';
+var filter = 'want';
 
 function renderList(){
   var needs = state.items.filter(function(it){ return it.kind==='need'; });
   var shown = needs.filter(function(it){
-    if(filter==='all') return true;
-    return filter==='bought' ? isDone(it) : !isDone(it);
+    return filter==='bought' ? isDone(it) : true;
   });
   var top = shown.filter(function(it){ return it.priority==='top'; });
   var mid = shown.filter(function(it){ return it.priority==='mid'; });
-  fillList(document.getElementById('rowsTop'), top, needs.length ? 'مفيش بنود هنا في الفلتر ده.' : 'مفيش حاجة في القايمة لسه.');
-  fillList(document.getElementById('rowsMid'), mid, 'مفيش بنود هنا في الفلتر ده.');
+  var emptyText = needs.length ? 'مفيش بنود هنا في الفلتر ده.' : 'مفيش حاجة في القايمة لسه.';
+  fillList(document.getElementById('rowsTop'), top, emptyText);
+  fillList(document.getElementById('rowsMid'), mid, emptyText);
 
   var open = needs.filter(function(it){ return !isDone(it); });
   var total = open.reduce(function(sum,it){ return sum + (it.price||0); }, 0);
