@@ -1,4 +1,4 @@
-/* Missions service worker — v4
+/* Missions service worker — v5
    Strategy: never serve a stale app shell.
    - install: skipWaiting + precache (bypassing the HTTP cache)
    - activate: delete every older cache, claim open clients
@@ -6,7 +6,7 @@
    - version.json: network only
    - other assets: cache-first with a background refresh
 */
-var VERSION = 'v4';
+var VERSION = 'v5';
 var CACHE = 'missions-' + VERSION;
 var ASSETS = ['./', './index.html', './manifest.webmanifest', './icon-180.png',
               './icon-192.png', './icon-512.png', './icon-512-maskable.png'];

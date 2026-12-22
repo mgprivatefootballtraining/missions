@@ -148,17 +148,11 @@ h2.sec:first-child{ margin-top:6px; }
 
 <main>
   <section class="view on" id="v-tasks" aria-label="المهام">
-    <ul class="rows" id="rowsDaily"></ul>
+    <ul class="rows" id="rowsMain"></ul>
     <div class="progress"><span id="progText"></span><div class="bar"><i id="progBar"></i></div></div>
-    <button class="add" data-add="daily">+ ضيف مهمة لكل يوم</button>
-    <button class="linkrow" data-go="week" id="weekLink">
-      <span>
-        <span id="weekLinkTitle">مهام الأسبوع</span>
-        <span class="sub" id="weekLinkSub"></span>
-      </span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
-    </button>
-    <p class="hint">دوس على أي مهمة تتشطب في مكانها. عايز تعدّل؟ امسكها شوية.</p>
+    <p class="total" id="total"></p>
+    <button class="add" data-add="main">+ ضيف مهمة</button>
+    <p class="hint">دوس على أي مهمة تتشطب في مكانها. امسكها شوية لو عايز تعدّل أو تحذف.</p>
   </section>
 
   <section class="view" id="v-week" aria-label="الأسبوع">
@@ -167,22 +161,7 @@ h2.sec:first-child{ margin-top:6px; }
     <h2 class="sec" id="hWeek"></h2>
     <ul class="rows" id="rowsWeek"></ul>
     <button class="add" data-add="weekly">+ ضيف مهمة لليوم ده</button>
-    <p class="hint">مهام الأسبوع هنا في التقويم. مهام «كل يوم» في صفحة المهام.</p>
-  </section>
-
-  <section class="view" id="v-list" aria-label="القايمة">
-    <div class="chips" id="filter">
-      <button data-f="want" class="on">عايزه</button>
-      <button data-f="bought">اتجاب</button>
-    </div>
-    <p class="total" id="total"></p>
-    <h2 class="sec">الأهم</h2>
-    <ul class="rows" id="rowsTop"></ul>
-    <button class="add" data-add="need-top">+ ضيف حاجة للأهم</button>
-    <h2 class="sec">المهم</h2>
-    <ul class="rows" id="rowsMid"></ul>
-    <button class="add" data-add="need-mid">+ ضيف حاجة للمهم</button>
-    <p class="hint">دوس على أي حاجة تتشطب في مكانها. امسكها شوية لو عايز تعدّل.</p>
+    <p class="hint">دوس على أي مهمة تتشطب في مكانها. امسكها شوية لو عايز تعدّل أو تحذف.</p>
   </section>
 
   <p class="warn" id="warn">مش قادر أحفظ على الجهاز ده. لو فاتح من سفاري في وضع التصفح الخاص، اقفلها وجرب تاني.</p>
@@ -196,10 +175,6 @@ h2.sec:first-child{ margin-top:6px; }
   <button data-tab="week">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v3M16 3v3"/></svg>
     الأسبوع
-  </button>
-  <button data-tab="list">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h2M4 12h2M4 17.5h2M9 6.5h11M9 12h11M9 17.5h11"/></svg>
-    القايمة
   </button>
 </nav>
 
@@ -332,21 +307,13 @@ function countWord(n){
   return n+' مهمة';
 }
 
-function renderTaskSummary(){
-  var daily = state.items.filter(function(i){ return i.kind==='daily'; });
-  var done = daily.filter(isDone).length;
-  summary(daily.length, done, 'progText', 'progBar');
+function mainItems(){
+  return state.items.filter(function(i){ return i.kind!=='weekly'; });
 }
 
-function renderWeekLink(){
-  var wk = state.items.filter(function(i){ return i.kind==='weekly'; });
-  var openToday = wk.filter(function(i){ return i.day===TODAY_IDX && !isDone(i); }).length;
-  var sub = document.getElementById('weekLinkSub');
-  if(!wk.length){ sub.textContent = 'لسه مفيش مهام في التقويم'; }
-  else {
-    sub.textContent = countWord(wk.length)+' في الأسبوع'
-      + (openToday ? ' · '+(openToday===1?'واحدة النهارده':openToday===2?'اتنين النهارده':openToday+' النهارده') : '');
-  }
+function renderMainSummary(){
+  var all = mainItems();
+  summary(all.length, all.filter(isDone).length, 'progText', 'progBar');
 }
 
 function renderWeekSummary(){
@@ -356,10 +323,9 @@ function renderWeekSummary(){
 }
 
 /* ---------- views ---------- */
-function renderTasks(){
-  var daily = state.items.filter(function(i){ return i.kind==='daily'; });
-  fillList(document.getElementById('rowsDaily'), daily, 'مفيش مهام لسه. ضيف أول مهمة من تحت.');
-  renderTaskSummary(); renderWeekLink();
+function renderMain(){
+  fillList(document.getElementById('rowsMain'), mainItems(), 'مفيش مهام لسه. ضيف أول مهمة من تحت.');
+  renderMainSummary(); renderTotal();
 }
 
 var selDay = TODAY_IDX;
@@ -391,34 +357,17 @@ function renderWeek(){
   fillList(document.getElementById('rowsWeek'), items, 'مفيش مهام لليوم ده لسه.');
 }
 
-var filter = 'want';
-
-function renderList(){
-  var needs = state.items.filter(function(it){ return it.kind==='need'; });
-  var shown = needs.filter(function(it){
-    return filter==='bought' ? isDone(it) : true;
-  });
-  var top = shown.filter(function(it){ return it.priority==='top'; });
-  var mid = shown.filter(function(it){ return it.priority==='mid'; });
-  var emptyText = needs.length ? 'مفيش بنود هنا في الفلتر ده.' : 'مفيش حاجة في القايمة لسه.';
-  fillList(document.getElementById('rowsTop'), top, emptyText);
-  fillList(document.getElementById('rowsMid'), mid, emptyText);
-  renderListTotal();
-}
-
-function renderListTotal(){
-  var needs = state.items.filter(function(it){ return it.kind==='need'; });
-  var open = needs.filter(function(it){ return !isDone(it); });
+function renderTotal(){
+  var open = state.items.filter(function(it){ return it.kind==='need' && !isDone(it); });
   var total = open.reduce(function(sum,it){ return sum + (it.price||0); }, 0);
-  var unpriced = open.filter(function(it){ return it.price==null; }).length;
   var el = document.getElementById('total');
   if(total>0){
-    el.innerHTML = 'فاضل <b>'+money(total)+'</b> على اللي لسه محتاجه'+(unpriced?'، من غير البنود اللي من غير سعر':'')+'.';
+    el.innerHTML = 'فاضل <b>'+money(total)+'</b> على اللي لسه محتاجه';
     el.style.display='block';
   } else { el.textContent=''; el.style.display='none'; }
 }
 
-function renderAll(){ renderTasks(); renderWeek(); renderList(); }
+function renderAll(){ renderMain(); renderWeek(); }
 
 /* ---------- actions ---------- */
 function paint(it){
@@ -437,17 +386,16 @@ function toggle(id){
   else { it.done=true; it.doneOn = it.kind==='need' ? null : TODAY; }
   persist();
   paint(it);
-  if(it.kind==='daily'){ renderTaskSummary(); }
-  else if(it.kind==='weekly'){ renderWeekStrip(); renderWeekSummary(); renderWeekLink();
+  if(it.kind==='weekly'){ renderWeekStrip(); renderWeekSummary();
     var items = state.items.filter(function(x){ return x.kind==='weekly' && x.day===selDay; });
     document.getElementById('hWeek').textContent = 'مهام '+dayLabel(WEEK[selDay])
       + (items.length ? ' · خلصت '+items.filter(isDone).length+' من '+items.length : '');
   }
-  else { renderListTotal(); }
+  else { renderMainSummary(); renderTotal(); }
 }
 
 function setTab(tab){
-  ['tasks','week','list'].forEach(function(k){
+  ['tasks','week'].forEach(function(k){
     document.getElementById('v-'+k).classList.toggle('on', k===tab);
   });
   Array.prototype.forEach.call(document.querySelectorAll('.tabbar button'), function(b){
@@ -460,13 +408,6 @@ function setTab(tab){
 
 document.querySelector('.tabbar').addEventListener('click', function(e){
   var b=e.target.closest('button[data-tab]'); if(b) setTab(b.getAttribute('data-tab'));
-});
-
-document.getElementById('filter').addEventListener('click', function(e){
-  var b=e.target.closest('button[data-f]'); if(!b) return;
-  filter=b.getAttribute('data-f');
-  Array.prototype.forEach.call(this.querySelectorAll('button'), function(x){ x.classList.toggle('on', x===b); });
-  renderList();
 });
 
 document.getElementById('week').addEventListener('click', function(e){
@@ -520,10 +461,8 @@ mainEl.addEventListener('keydown', function(e){
 });
 
 function addFrom(what){
-  if(what==='daily') openSheet('new', null, {kind:'daily'});
-  else if(what==='weekly') openSheet('new', null, {kind:'weekly', day: (document.getElementById('v-week').classList.contains('on') ? selDay : TODAY_IDX)});
-  else if(what==='need-top') openSheet('new', null, {kind:'need', priority:'top'});
-  else openSheet('new', null, {kind:'need', priority:'mid'});
+  if(what==='weekly') openSheet('new', null, {kind:'weekly', day: (document.getElementById('v-week').classList.contains('on') ? selDay : TODAY_IDX)});
+  else openSheet('new', null, {kind:'need'});
 }
 
 /* ---------- sheet ---------- */
@@ -550,13 +489,9 @@ function sheetHtml(){
   var h='<div class="grab"></div><h3>'+(mode==='new'?'حاجة جديدة':'تعديل')+'</h3>';
   h+=fieldHtml('الاسم','title',draft.title);
   h+=fieldHtml('ملاحظة (اختياري)','detail',draft.detail);
-  if(draft.kind==='need'){
-    h+=fieldHtml('السعر بالجنيه (اختياري)','price',draft.price,'number');
-    h+=chipsHtml('الأولوية','priority',[['top','الأهم'],['mid','المهم']],draft.priority);
-  } else {
-    h+=chipsHtml('التكرار','kind',[['daily','كل يوم'],['weekly','يوم محدد']],draft.kind);
-    if(draft.kind==='weekly') h+=chipsHtml('اليوم','day',DAYS.map(function(n,i){ return [String(i),n]; }),draft.day);
-  }
+  h+=chipsHtml('النوع','kind',[['need','حاجة واحدة'],['daily','كل يوم'],['weekly','يوم محدد']],draft.kind);
+  if(draft.kind==='weekly') h+=chipsHtml('اليوم','day',DAYS.map(function(n,i){ return [String(i),n]; }),draft.day);
+  if(draft.kind!=='weekly') h+=fieldHtml('السعر بالجنيه (اختياري)','price',draft.price,'number');
   h+='<div class="actions"><button type="button" class="btn primary" data-save>حفظ</button>'
    + (mode==='edit'?'<button type="button" class="btn danger" data-del>حذف</button>':'')
    + '<button type="button" class="btn" data-cancel>إلغاء</button></div>';
@@ -566,7 +501,7 @@ function sheetHtml(){
 function openSheet(m, item, preset){
   mode=m;
   draft = item ? JSON.parse(JSON.stringify(item))
-    : { id:null, title:'', detail:'', kind:(preset&&preset.kind)||'daily', day:(preset&&preset.day)||0,
+    : { id:null, title:'', detail:'', kind:(preset&&preset.kind)||'need', day:(preset&&preset.day)||0,
         priority:(preset&&preset.priority)||'top', price:null, done:false, doneOn:null };
   sheet.innerHTML = sheetHtml();
   sheet.classList.add('open'); backdrop.classList.add('open');
@@ -614,7 +549,7 @@ function removeDraft(){
   persist(); renderAll(); closeSheet();
 }
 
-var BUILD = 'v4';
+var BUILD = 'v5';
 var BUILD_LABEL = 'نسخة ' + BUILD + ' · 22 ديسمبر';
 document.getElementById('todayLine').textContent = 'النهارده '+dayLabel(WEEK[TODAY_IDX]);
 document.getElementById('buildLine').textContent = BUILD_LABEL;
