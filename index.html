@@ -27,7 +27,15 @@ button{ font:inherit; color:inherit; }
   border-bottom:1px solid var(--line); padding: calc(env(safe-area-inset-top) + 12px) 18px 11px; }
 .appbar h1{ margin:0; font-size:21px; font-weight:700; letter-spacing:-.01em; }
 .appbar .today{ margin:2px 0 0; font-size:13px; color:var(--ink2); }
-.appbar .in{ max-width:560px; margin:0 auto; }
+.appbar .in{ max-width:560px; margin:0 auto; display:flex; align-items:flex-start; justify-content:space-between; gap:10px; }
+.appbar .hd{ min-width:0; }
+.appbar .build{ margin:3px 0 0; font-size:11.5px; color:var(--ink4); }
+.refresh{ flex:0 0 auto; display:inline-flex; align-items:center; gap:5px; height:32px; padding:0 11px;
+  border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink2);
+  font-size:12.5px; font-weight:600; }
+.refresh svg{ width:15px; height:15px; display:block; }
+.refresh:active{ background:var(--sand); }
+.refresh.busy{ opacity:.55; }
 main{ padding:14px 18px 28px; max-width:560px; margin:0 auto; }
 .view{ display:none; }
 .view.on{ display:block; }
@@ -126,8 +134,15 @@ h2.sec:first-child{ margin-top:6px; }
 <body>
 <header class="appbar">
   <div class="in">
-    <h1>Missions</h1>
-    <p class="today" id="todayLine"></p>
+    <div class="hd">
+      <h1>Missions</h1>
+      <p class="today" id="todayLine"></p>
+      <p class="build" id="buildLine"></p>
+    </div>
+    <button type="button" class="refresh" id="refreshBtn" aria-label="تحديث التطبيق">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4.5V10h-5.5"/></svg>
+      تحديث
+    </button>
   </div>
 </header>
 
@@ -599,12 +614,93 @@ function removeDraft(){
   persist(); renderAll(); closeSheet();
 }
 
+var BUILD = 'v4';
+var BUILD_LABEL = 'نسخة ' + BUILD + ' · 22 ديسمبر';
 document.getElementById('todayLine').textContent = 'النهارده '+dayLabel(WEEK[TODAY_IDX]);
+document.getElementById('buildLine').textContent = BUILD_LABEL;
 renderAll();
 setTab('tasks');
 
+/* ---------- التحديث ---------- */
+var reloading = false;
+var swReg = null;
+
+function clearAllCaches(){
+  try{
+    if(window.caches && caches.keys){
+      return caches.keys().then(function(keys){
+        return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+      }).catch(function(){});
+    }
+  }catch(e){}
+  return Promise.resolve();
+}
+
+function goFresh(){
+  if(reloading) return;
+  reloading = true;
+  try{ location.replace(location.pathname + '?u=' + Date.now()); }
+  catch(e){ location.reload(); }
+}
+
+function hardRefresh(){
+  if(reloading) return;
+  var btn = document.getElementById('refreshBtn');
+  if(btn) btn.classList.add('busy');
+  var p = clearAllCaches();
+  try{
+    if(navigator.serviceWorker && navigator.serviceWorker.getRegistrations){
+      p = p.then(function(){
+        return navigator.serviceWorker.getRegistrations().then(function(rs){
+          return Promise.all(rs.map(function(r){ return r.unregister(); }));
+        });
+      }).catch(function(){});
+    }
+  }catch(e){}
+  p.then(goFresh).catch(goFresh);
+  setTimeout(goFresh, 1600);
+}
+
+function checkBuild(){
+  if(!window.fetch) return;
+  fetch('./version.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){
+    return r.ok ? r.json() : null;
+  }).then(function(j){
+    if(j && j.build && j.build !== BUILD) hardRefresh();
+  }).catch(function(){});
+}
+
+document.getElementById('refreshBtn').addEventListener('click', function(){
+  if(navigator.onLine === false){ checkBuild(); return; }
+  hardRefresh();
+});
+
 if('serviceWorker' in navigator){
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js').catch(function(){}); });
+  var hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', function(){
+    if(!hadController){ hadController = true; return; }
+    if(reloading) return;
+    var sheetOpen = document.getElementById('sheet') && document.getElementById('sheet').classList.contains('open');
+    if(sheetOpen) return;   /* مش هنقطع عليه وهو بيكتب */
+    reloading = true;
+    location.reload();
+  });
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).then(function(reg){
+      swReg = reg;
+      try{ reg.update(); }catch(e){}
+      setInterval(function(){
+        if(document.visibilityState === 'visible'){ try{ reg.update(); }catch(e){} }
+      }, 30*60*1000);
+    }).catch(function(){});
+    checkBuild();
+  });
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState !== 'visible') return;
+    if(swReg){ try{ swReg.update(); }catch(e){} }
+    checkBuild();
+  });
+  setInterval(checkBuild, 10*60*1000);
 }
 })();
 </script>
