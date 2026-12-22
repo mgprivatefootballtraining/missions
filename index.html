@@ -27,36 +27,46 @@ button{ font:inherit; color:inherit; }
   border-bottom:1px solid var(--line); padding: calc(env(safe-area-inset-top) + 12px) 18px 11px; }
 .appbar h1{ margin:0; font-size:21px; font-weight:700; letter-spacing:-.01em; }
 .appbar .today{ margin:2px 0 0; font-size:13px; color:var(--ink2); }
-main{ padding:16px 18px 28px; max-width:560px; margin:0 auto; }
+.appbar .in{ max-width:560px; margin:0 auto; }
+main{ padding:14px 18px 28px; max-width:560px; margin:0 auto; }
 .view{ display:none; }
 .view.on{ display:block; }
-h2.sec{ margin:24px 0 2px; font-size:13.5px; font-weight:600; color:var(--ink2); }
+h2.sec{ margin:22px 0 2px; font-size:13.5px; font-weight:600; color:var(--ink2); }
 h2.sec:first-child{ margin-top:6px; }
 .rows{ list-style:none; margin:0; padding:0; }
 .row{ display:grid; grid-template-columns:30px minmax(0,1fr) auto; gap:10px; align-items:center;
-  padding:12px 0; border-bottom:1px solid var(--line); }
+  padding:12px 0; border-bottom:1px solid var(--line);
+  cursor:pointer; -webkit-user-select:none; user-select:none; touch-action:manipulation; }
 .rows .row:last-child{ border-bottom:0; }
-.check{ position:relative; width:26px; height:26px; padding:0; border-radius:50%;
-  border:1.5px solid var(--ink4); background:transparent; }
-.check::after{ content:""; position:absolute; inset:-9px; border-radius:50%; }
+.row:active{ background:var(--sand); }
+.row:focus-visible{ outline:2px solid var(--ink); outline-offset:2px; border-radius:8px; }
+.check{ position:relative; width:26px; height:26px; border-radius:50%;
+  border:1.5px solid var(--ink4); background:transparent; transition:background .16s ease, border-color .16s ease; }
 .check.on{ background:var(--teal); border-color:var(--teal); }
 .check.on::before{ content:""; position:absolute; inset:0; background:no-repeat center/15px 15px
   url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.6l3 3 6.6-7'/%3E%3C/svg%3E"); }
-.main{ min-width:0; display:block; padding:0; border:0; background:none; text-align:start; }
-.t{ display:block; font-size:15px; font-weight:600; line-height:22px; }
+.main{ min-width:0; display:block; }
+.t{ display:block; font-size:15px; font-weight:600; line-height:22px; transition:color .16s ease; }
 .s{ display:block; font-size:12.5px; color:var(--ink2); margin-top:2px; }
-.p{ font-size:14px; font-weight:600; color:var(--teal); white-space:nowrap; }
+.p{ font-size:14px; font-weight:600; color:var(--teal); white-space:nowrap; transition:color .16s ease; }
 .row.done .t, .row.done .p{ color:var(--ink2); text-decoration:line-through; }
 .row.done .s{ text-decoration:none; }
-.empty{ margin:4px 0 0; font-size:13px; color:var(--ink2); }
+.row.done .t{ text-decoration-thickness:1.5px; }
+.empty{ margin:4px 0 0; font-size:13px; color:var(--ink2); padding:10px 0; }
 .add{ display:flex; align-items:center; justify-content:center; gap:7px; width:100%; min-height:48px;
   margin-top:10px; padding:0 12px; border:1px dashed var(--ink4); border-radius:14px;
   background:none; color:var(--ink2); font-size:14px; font-weight:600; }
 .add:active{ background:var(--sand); }
-.progress{ display:flex; align-items:center; gap:10px; margin:2px 0 0; font-size:13px; color:var(--ink2); }
+.linkrow{ display:flex; align-items:center; justify-content:space-between; gap:10px; width:100%; min-height:50px;
+  margin-top:10px; padding:0 14px; border:1px solid var(--line); border-radius:14px;
+  background:var(--page); color:var(--ink); font-size:14px; font-weight:600; text-align:start; }
+.linkrow:active{ background:var(--sand); }
+.linkrow .sub{ display:block; font-size:12.5px; font-weight:400; color:var(--ink2); margin-top:1px; }
+.linkrow svg{ width:18px; height:18px; flex:0 0 auto; color:var(--ink4); }
+.progress{ display:flex; align-items:center; gap:10px; margin:12px 0 0; font-size:13px; color:var(--ink2); }
 .bar{ flex:1; height:4px; border-radius:2px; background:var(--line); overflow:hidden; }
 .bar i{ display:block; height:100%; width:0; background:var(--teal); transition:width .25s ease; }
-.week{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; margin:4px 0 2px; }
+.week{ display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; margin:2px 0 2px; }
 .day{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 0 6px;
   border:1px solid var(--line); border-radius:14px; background:var(--page); color:var(--ink2); }
 .day.sel{ border-color:var(--ink); background:var(--sand); color:var(--ink); }
@@ -65,6 +75,7 @@ h2.sec:first-child{ margin-top:6px; }
 .day.today .n{ color:var(--teal); }
 .dot{ width:4px; height:4px; border-radius:50%; background:transparent; }
 .dot.on{ background:var(--teal); }
+.dot.all{ background:var(--ink4); }
 .chips{ display:flex; flex-wrap:wrap; gap:8px; margin:2px 0 0; }
 .chips button{ min-height:38px; padding:8px 14px; border-radius:999px; border:1px solid var(--line);
   background:var(--page); color:var(--ink2); font-size:13px; }
@@ -114,27 +125,34 @@ h2.sec:first-child{ margin-top:6px; }
 </head>
 <body>
 <header class="appbar">
-  <h1>Missions</h1>
-  <p class="today" id="todayLine"></p>
+  <div class="in">
+    <h1>Missions</h1>
+    <p class="today" id="todayLine"></p>
+  </div>
 </header>
 
 <main>
-  <section class="view on" id="v-today" aria-label="النهارده">
-    <div class="progress"><span id="progText"></span><div class="bar"><i id="progBar"></i></div></div>
-    <h2 class="sec">كل يوم</h2>
+  <section class="view on" id="v-tasks" aria-label="المهام">
     <ul class="rows" id="rowsDaily"></ul>
+    <div class="progress"><span id="progText"></span><div class="bar"><i id="progBar"></i></div></div>
     <button class="add" data-add="daily">+ ضيف مهمة لكل يوم</button>
-    <h2 class="sec" id="hToday"></h2>
-    <ul class="rows" id="rowsToday"></ul>
-    <button class="add" data-add="weekly">+ ضيف مهمة لليوم ده</button>
+    <button class="linkrow" data-go="week" id="weekLink">
+      <span>
+        <span id="weekLinkTitle">مهام الأسبوع</span>
+        <span class="sub" id="weekLinkSub"></span>
+      </span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>
+    </button>
+    <p class="hint">دوس على أي مهمة تتشطب في مكانها. عايز تعدّل؟ امسكها شوية.</p>
   </section>
 
   <section class="view" id="v-week" aria-label="الأسبوع">
     <div class="week" id="week"></div>
+    <div class="progress"><span id="weekProgText"></span><div class="bar"><i id="weekProgBar"></i></div></div>
     <h2 class="sec" id="hWeek"></h2>
     <ul class="rows" id="rowsWeek"></ul>
     <button class="add" data-add="weekly">+ ضيف مهمة لليوم ده</button>
-    <p class="hint">مهام «كل يوم» بتتكرر كل يوم، ومكانها في تبويب النهارده.</p>
+    <p class="hint">مهام الأسبوع هنا في التقويم. مهام «كل يوم» في صفحة المهام.</p>
   </section>
 
   <section class="view" id="v-list" aria-label="القايمة">
@@ -149,15 +167,16 @@ h2.sec:first-child{ margin-top:6px; }
     <h2 class="sec">المهم</h2>
     <ul class="rows" id="rowsMid"></ul>
     <button class="add" data-add="need-mid">+ ضيف حاجة للمهم</button>
+    <p class="hint">دوس على أي حاجة تتشطب في مكانها. امسكها شوية لو عايز تعدّل.</p>
   </section>
 
   <p class="warn" id="warn">مش قادر أحفظ على الجهاز ده. لو فاتح من سفاري في وضع التصفح الخاص، اقفلها وجرب تاني.</p>
 </main>
 
 <nav class="tabbar" aria-label="أقسام">
-  <button data-tab="today" class="on" aria-current="page">
+  <button data-tab="tasks" class="on" aria-current="page">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.5h8M7 6.5h10a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2Z"/><path d="M8.5 12.5l2 2 4-4.5"/></svg>
-    النهارده
+    المهام
   </button>
   <button data-tab="week">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v3M16 3v3"/></svg>
@@ -248,16 +267,19 @@ function rowEl(it){
   var li = document.createElement('li');
   li.className = 'row' + (done?' done':'');
   li.setAttribute('data-id', it.id);
+  li.setAttribute('data-toggle', it.id);
+  li.setAttribute('role','button');
+  li.setAttribute('tabindex','0');
+  li.setAttribute('aria-pressed', done?'true':'false');
+  li.setAttribute('aria-label', (done?'شيل علامة «':'علّم «')+it.title+'»'+(done?'':' كمنجز'));
 
-  var check = document.createElement('button');
-  check.type='button'; check.className='check'+(done?' on':'');
-  check.setAttribute('data-toggle', it.id);
-  check.setAttribute('aria-pressed', done?'true':'false');
-  check.setAttribute('aria-label', (done?'شيل علامة «':'علّم «')+it.title+'»'+(done?'':' كمنجز'));
+  var check = document.createElement('span');
+  check.className = 'check'+(done?' on':'');
+  check.setAttribute('aria-hidden','true');
   li.appendChild(check);
 
-  var main = document.createElement('button');
-  main.type='button'; main.className='main'; main.setAttribute('data-edit', it.id);
+  var main = document.createElement('span');
+  main.className = 'main';
   var t = document.createElement('span'); t.className='t'; t.textContent = it.title; main.appendChild(t);
   if(it.detail){ var s=document.createElement('span'); s.className='s'; s.textContent=it.detail; main.appendChild(s); }
   li.appendChild(main);
@@ -277,36 +299,76 @@ function fillList(ul, items, emptyText){
   items.forEach(function(it){ ul.appendChild(rowEl(it)); });
 }
 
-/* ---------- views ---------- */
-function renderToday(){
+/* ---------- summaries (never rebuild the rows) ---------- */
+function summary(all, done, textEl, barEl, prefix){
+  var el = document.getElementById(textEl);
+  var bar = document.getElementById(barEl);
+  var box = el.parentNode;
+  if(!all){ box.style.display='none'; bar.style.width='0%'; return; }
+  box.style.display='flex';
+  el.textContent = (prefix||'') + (done===all ? 'خلصت '+all+' من '+all : 'خلصت '+done+' من '+all);
+  bar.style.width = Math.round(done/all*100)+'%';
+}
+
+function countWord(n){
+  if(n===1) return 'مهمة واحدة';
+  if(n===2) return 'مهمتين';
+  if(n<=10) return n+' مهام';
+  return n+' مهمة';
+}
+
+function renderTaskSummary(){
   var daily = state.items.filter(function(i){ return i.kind==='daily'; });
-  var mine  = state.items.filter(function(i){ return i.kind==='weekly' && i.day===TODAY_IDX; });
-  var all = daily.concat(mine);
-  var done = all.filter(isDone).length;
-  document.getElementById('progText').textContent = all.length===0 ? 'مفيش مهام لسه'
-    : (done===all.length ? 'خلصت '+all.length+' من '+all.length : 'خلصت '+done+' من '+all.length);
-  document.getElementById('progBar').style.width = all.length ? Math.round(done/all.length*100)+'%' : '0%';
-  fillList(document.getElementById('rowsDaily'), daily, 'مفيش مهام يومية لسه.');
-  document.getElementById('hToday').textContent = 'مهام '+dayLabel(WEEK[TODAY_IDX]);
-  fillList(document.getElementById('rowsToday'), mine, 'مفيش مهام النهارده.');
+  var done = daily.filter(isDone).length;
+  summary(daily.length, done, 'progText', 'progBar');
+}
+
+function renderWeekLink(){
+  var wk = state.items.filter(function(i){ return i.kind==='weekly'; });
+  var openToday = wk.filter(function(i){ return i.day===TODAY_IDX && !isDone(i); }).length;
+  var sub = document.getElementById('weekLinkSub');
+  if(!wk.length){ sub.textContent = 'لسه مفيش مهام في التقويم'; }
+  else {
+    sub.textContent = countWord(wk.length)+' في الأسبوع'
+      + (openToday ? ' · '+(openToday===1?'واحدة النهارده':openToday===2?'اتنين النهارده':openToday+' النهارده') : '');
+  }
+}
+
+function renderWeekSummary(){
+  var wk = state.items.filter(function(i){ return i.kind==='weekly'; });
+  var done = wk.filter(isDone).length;
+  summary(wk.length, done, 'weekProgText', 'weekProgBar', 'الأسبوع: ');
+}
+
+/* ---------- views ---------- */
+function renderTasks(){
+  var daily = state.items.filter(function(i){ return i.kind==='daily'; });
+  fillList(document.getElementById('rowsDaily'), daily, 'مفيش مهام لسه. ضيف أول مهمة من تحت.');
+  renderTaskSummary(); renderWeekLink();
 }
 
 var selDay = TODAY_IDX;
 
-function renderWeek(){
+function renderWeekStrip(){
   var box = document.getElementById('week');
   box.innerHTML='';
   WEEK.forEach(function(d,i){
-    var has = state.items.some(function(it){ return it.kind==='weekly' && it.day===i; });
+    var items = state.items.filter(function(it){ return it.kind==='weekly' && it.day===i; });
+    var allDone = items.length>0 && items.every(isDone);
     var b=document.createElement('button');
     b.type='button'; b.className='day'+(i===selDay?' sel':'')+(i===TODAY_IDX?' today':'');
     b.setAttribute('data-day', String(i));
     b.setAttribute('aria-pressed', i===selDay?'true':'false');
-    b.setAttribute('aria-label', dayLabel(d));
+    b.setAttribute('aria-label', dayLabel(d)+(items.length ? ' · '+items.length+' مهام' : ''));
     b.innerHTML = '<span class="dn">'+SHORT[i]+'</span><span class="n">'+d.getDate()+'</span>'
-                + '<span class="dot'+(has?' on':'')+'"></span>';
+                + '<span class="dot'+(items.length ? (allDone?' all':' on') : '')+'"></span>';
     box.appendChild(b);
   });
+}
+
+function renderWeek(){
+  renderWeekStrip();
+  renderWeekSummary();
   var items = state.items.filter(function(it){ return it.kind==='weekly' && it.day===selDay; });
   var done = items.filter(isDone).length;
   document.getElementById('hWeek').textContent = 'مهام '+dayLabel(WEEK[selDay])
@@ -326,7 +388,11 @@ function renderList(){
   var emptyText = needs.length ? 'مفيش بنود هنا في الفلتر ده.' : 'مفيش حاجة في القايمة لسه.';
   fillList(document.getElementById('rowsTop'), top, emptyText);
   fillList(document.getElementById('rowsMid'), mid, emptyText);
+  renderListTotal();
+}
 
+function renderListTotal(){
+  var needs = state.items.filter(function(it){ return it.kind==='need'; });
   var open = needs.filter(function(it){ return !isDone(it); });
   var total = open.reduce(function(sum,it){ return sum + (it.price||0); }, 0);
   var unpriced = open.filter(function(it){ return it.price==null; }).length;
@@ -334,24 +400,39 @@ function renderList(){
   if(total>0){
     el.innerHTML = 'فاضل <b>'+money(total)+'</b> على اللي لسه محتاجه'+(unpriced?'، من غير البنود اللي من غير سعر':'')+'.';
     el.style.display='block';
-  } else { el.style.display='none'; }
+  } else { el.textContent=''; el.style.display='none'; }
 }
 
-function render(){
-  document.getElementById('todayLine').textContent = 'النهارده '+dayLabel(WEEK[TODAY_IDX]);
-  renderToday(); renderWeek(); renderList();
-}
+function renderAll(){ renderTasks(); renderWeek(); renderList(); }
 
 /* ---------- actions ---------- */
+function paint(it){
+  var li = document.querySelector('.row[data-id="'+it.id+'"]');
+  if(!li) return;
+  var done = isDone(it);
+  li.classList.toggle('done', done);
+  var c = li.querySelector('.check'); if(c) c.classList.toggle('on', done);
+  li.setAttribute('aria-pressed', done?'true':'false');
+  li.setAttribute('aria-label', (done?'شيل علامة «':'علّم «')+it.title+'»'+(done?'':' كمنجز'));
+}
+
 function toggle(id){
   var it=find(id); if(!it) return;
   if(isDone(it)){ it.done=false; it.doneOn=null; }
   else { it.done=true; it.doneOn = it.kind==='need' ? null : TODAY; }
-  persist(); render();
+  persist();
+  paint(it);
+  if(it.kind==='daily'){ renderTaskSummary(); }
+  else if(it.kind==='weekly'){ renderWeekStrip(); renderWeekSummary(); renderWeekLink();
+    var items = state.items.filter(function(x){ return x.kind==='weekly' && x.day===selDay; });
+    document.getElementById('hWeek').textContent = 'مهام '+dayLabel(WEEK[selDay])
+      + (items.length ? ' · خلصت '+items.filter(isDone).length+' من '+items.length : '');
+  }
+  else { renderListTotal(); }
 }
 
 function setTab(tab){
-  ['today','week','list'].forEach(function(k){
+  ['tasks','week','list'].forEach(function(k){
     document.getElementById('v-'+k).classList.toggle('on', k===tab);
   });
   Array.prototype.forEach.call(document.querySelectorAll('.tabbar button'), function(b){
@@ -378,13 +459,49 @@ document.getElementById('week').addEventListener('click', function(e){
   selDay=Number(b.getAttribute('data-day')); renderWeek(); window.scrollTo(0,0);
 });
 
-document.querySelector('main').addEventListener('click', function(e){
+var mainEl = document.querySelector('main');
+var pressTimer=null, pressMoved=false, pressRow=null, startX=0, startY=0, suppressClick=false;
+
+mainEl.addEventListener('pointerdown', function(e){
+  suppressClick=false;
+  var li=e.target.closest('.row[data-id]'); if(!li) return;
+  pressRow=li.getAttribute('data-id'); pressMoved=false; startX=e.clientX; startY=e.clientY;
+  clearTimeout(pressTimer);
+  pressTimer=setTimeout(function(){
+    pressTimer=null;
+    if(pressMoved) return;
+    suppressClick=true;
+    try{ if(navigator.vibrate) navigator.vibrate(12); }catch(err){}
+    var it=find(pressRow); if(it) openSheet('edit', it);
+  }, 550);
+});
+
+mainEl.addEventListener('pointermove', function(e){
+  if(!pressTimer) return;
+  if(Math.abs(e.clientX-startX)>8 || Math.abs(e.clientY-startY)>8){ pressMoved=true; clearTimeout(pressTimer); pressTimer=null; }
+});
+
+['pointerup','pointercancel','pointerleave'].forEach(function(t){
+  mainEl.addEventListener(t, function(){ clearTimeout(pressTimer); pressTimer=null; });
+});
+window.addEventListener('scroll', function(){ if(pressTimer){ clearTimeout(pressTimer); pressTimer=null; } }, {passive:true});
+
+mainEl.addEventListener('click', function(e){
   var t=e.target.closest('[data-toggle]');
-  if(t){ toggle(t.getAttribute('data-toggle')); return; }
-  var ed=e.target.closest('[data-edit]');
-  if(ed){ openSheet('edit', find(ed.getAttribute('data-edit'))); return; }
+  if(t){
+    if(suppressClick){ suppressClick=false; return; }
+    toggle(t.getAttribute('data-toggle')); return;
+  }
+  var go=e.target.closest('[data-go]');
+  if(go){ setTab(go.getAttribute('data-go')); return; }
   var ad=e.target.closest('[data-add]');
   if(ad){ addFrom(ad.getAttribute('data-add')); }
+});
+
+mainEl.addEventListener('keydown', function(e){
+  if(e.key!=='Enter' && e.key!==' ') return;
+  var t=e.target.closest('.row[data-id]'); if(!t) return;
+  e.preventDefault(); toggle(t.getAttribute('data-id'));
 });
 
 function addFrom(what){
@@ -474,16 +591,17 @@ function saveDraft(){
   var clean=norm(Object.assign({}, draft, { title:title, id: draft.id || uid() }));
   if(mode==='new'){ state.items.push(clean); }
   else { for(var i=0;i<state.items.length;i++){ if(state.items[i].id===clean.id){ state.items[i]=clean; break; } } }
-  persist(); render(); closeSheet();
+  persist(); renderAll(); closeSheet();
 }
 
 function removeDraft(){
   state.items = state.items.filter(function(it){ return it.id!==draft.id; });
-  persist(); render(); closeSheet();
+  persist(); renderAll(); closeSheet();
 }
 
-render();
-setTab('today');
+document.getElementById('todayLine').textContent = 'النهارده '+dayLabel(WEEK[TODAY_IDX]);
+renderAll();
+setTab('tasks');
 
 if('serviceWorker' in navigator){
   window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js').catch(function(){}); });
