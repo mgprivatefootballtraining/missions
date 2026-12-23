@@ -91,6 +91,22 @@ h2.sec:first-child{ margin-top:6px; }
 .total{ margin:12px 0 0; font-size:13px; color:var(--ink2); }
 .total b{ font-weight:600; color:var(--ink); }
 .hint{ margin:16px 0 0; font-size:12.5px; color:var(--ink2); }
+.debtcard{ margin:2px 0 6px; padding:14px 16px 13px; border-radius:16px; background:var(--sand); }
+.debtcard .dl{ margin:0; font-size:12.5px; color:var(--ink2); }
+.debtcard .da{ margin:3px 0 0; font-size:27px; font-weight:700; line-height:1.15; letter-spacing:-.02em; }
+.debtcard .dm{ margin:5px 0 0; font-size:12.5px; color:var(--ink2); }
+.drow{ grid-template-columns:minmax(0,1fr) auto auto; }
+.drow.paid{ grid-template-columns:minmax(0,1fr) auto; }
+.drow .amt{ font-size:14px; font-weight:700; white-space:nowrap; text-align:end; }
+.drow .amt .lb{ display:block; font-size:11px; font-weight:500; color:var(--ink2); }
+.drow.paid .t{ color:var(--ink2); }
+.drow.paid .amt{ color:var(--teal); font-weight:600; }
+.dbar{ display:block; height:4px; border-radius:2px; background:#e6e2e0; margin-top:7px; overflow:hidden; }
+.dbar i{ display:block; height:100%; width:0; background:var(--teal); }
+.pay{ flex:0 0 auto; min-height:34px; padding:0 12px; border-radius:999px; border:1px solid var(--line);
+  background:var(--page); color:var(--ink); font-size:12.5px; font-weight:600; white-space:nowrap; }
+.pay:active{ background:var(--sand); }
+.paysum{ margin:0 0 2px; font-size:12.5px; color:var(--ink2); }
 .tabbar{ position:fixed; bottom:0; left:0; right:0; z-index:30; display:flex;
   background:rgba(255,255,255,.96); -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
   border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
@@ -164,6 +180,17 @@ h2.sec:first-child{ margin-top:6px; }
     <p class="hint">دوس على أي مهمة تتشطب في مكانها. امسكها شوية لو عايز تعدّل أو تحذف.</p>
   </section>
 
+  <section class="view" id="v-debt" aria-label="عليّ">
+    <div class="debtcard">
+      <p class="dl">إجمالي اللي عليّ</p>
+      <p class="da" id="debtTotal">0 ج</p>
+      <p class="dm" id="debtMeta"></p>
+    </div>
+    <ul class="rows" id="rowsDebt"></ul>
+    <button class="add" data-adddebt>+ ضيف حاجة عليّ</button>
+    <p class="hint">دوس على أي حاجة تعدّلها، أو «+ دفعة» تسجل اللي دفعته منها.</p>
+  </section>
+
   <p class="warn" id="warn">مش قادر أحفظ على الجهاز ده. لو فاتح من سفاري في وضع التصفح الخاص، اقفلها وجرب تاني.</p>
 </main>
 
@@ -175,6 +202,10 @@ h2.sec:first-child{ margin-top:6px; }
   <button data-tab="week">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v3M16 3v3"/></svg>
     الأسبوع
+  </button>
+  <button data-tab="debt">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6.5" width="18" height="11" rx="2.5"/><circle cx="12" cy="12" r="2.4"/></svg>
+    عليّ
   </button>
 </nav>
 
@@ -367,7 +398,117 @@ function renderTotal(){
   } else { el.textContent=''; el.style.display='none'; }
 }
 
-function renderAll(){ renderMain(); renderWeek(); }
+/* ---------- عليّ: فلوس عليّ ---------- */
+var DKEY = 'missions.debts.v1';
+var debts = loadDebts();
+
+function num(v){
+  if(v==='' || v==null) return 0;
+  var n = Number(v);
+  return (isFinite(n) && n>0) ? n : 0;
+}
+function normDebt(raw){
+  raw = raw || {};
+  var total = num(raw.total), paid = num(raw.paid), pays = [];
+  if(Array.isArray(raw.payments)){
+    pays = raw.payments.map(function(p){
+      return { a: num(p && p.a), d: (p && typeof p.d==='string') ? p.d : null };
+    }).filter(function(p){ return p.a>0; });
+  }
+  return {
+    id: String(raw.id || uid()),
+    title: typeof raw.title==='string' ? raw.title : '',
+    note: typeof raw.note==='string' ? raw.note : '',
+    total: total,
+    paid: Math.min(paid, total),
+    payments: pays,
+    created: typeof raw.created==='string' ? raw.created : TODAY
+  };
+}
+function loadDebts(){
+  try{
+    var raw = JSON.parse(localStorage.getItem(DKEY) || 'null');
+    if(raw && Array.isArray(raw.debts)) return raw.debts.map(normDebt);
+  }catch(e){}
+  return [];
+}
+function persistDebts(){
+  try{ localStorage.setItem(DKEY, JSON.stringify({v:1, debts:debts})); }
+  catch(e){ warn(); }
+}
+function findDebt(id){ for(var i=0;i<debts.length;i++){ if(debts[i].id===id) return debts[i]; } return null; }
+function paidOf(d){ return Math.min(d.paid, d.total); }
+function leftOf(d){ return Math.max(0, d.total - paidOf(d)); }
+function isPaid(d){ return d.total>0 && leftOf(d)<=0; }
+
+function debtRow(d){
+  var done = isPaid(d), l = leftOf(d), p = paidOf(d);
+  var pct = d.total>0 ? Math.min(100, Math.round(p/d.total*100)) : 0;
+
+  var li = document.createElement('li');
+  li.className = 'row drow' + (done?' paid':'');
+  li.setAttribute('data-debt-id', d.id);
+  li.setAttribute('role','button');
+  li.setAttribute('tabindex','0');
+  li.setAttribute('aria-label', d.title+' — '+(done ? 'خلص' : 'فاضل '+money(l)));
+
+  var main = document.createElement('span');
+  main.className = 'main';
+  var t = document.createElement('span'); t.className='t'; t.textContent = d.title; main.appendChild(t);
+  var s = document.createElement('span'); s.className='s';
+  s.textContent = 'سددت '+money(p)+' من '+money(d.total);
+  main.appendChild(s);
+  if(d.note){ var nt=document.createElement('span'); nt.className='s'; nt.textContent=d.note; main.appendChild(nt); }
+  var bar = document.createElement('span'); bar.className='dbar';
+  var fill = document.createElement('i'); fill.style.width = pct+'%'; bar.appendChild(fill); main.appendChild(bar);
+  li.appendChild(main);
+
+  var amt = document.createElement('span'); amt.className='amt';
+  if(done){ amt.textContent = 'خلص'; }
+  else {
+    var lb = document.createElement('span'); lb.className='lb'; lb.textContent='فاضل';
+    amt.appendChild(lb); amt.appendChild(document.createTextNode(money(l)));
+  }
+  li.appendChild(amt);
+
+  if(!done){
+    var pb = document.createElement('button');
+    pb.type='button'; pb.className='pay';
+    pb.setAttribute('data-pay', d.id);
+    pb.textContent = '+ دفعة';
+    li.appendChild(pb);
+  }
+  return li;
+}
+
+function renderDebts(){
+  var openList = debts.filter(function(d){ return !isPaid(d); });
+  var doneList = debts.filter(isPaid);
+  var list = openList.concat(doneList);
+
+  var all=0, paidSum=0, leftSum=0;
+  debts.forEach(function(d){ all+=d.total; paidSum+=paidOf(d); leftSum+=leftOf(d); });
+
+  document.getElementById('debtTotal').textContent = money(leftSum);
+  var meta = document.getElementById('debtMeta');
+  if(debts.length){
+    meta.textContent = 'من '+money(all)+' · سددت '+money(paidSum)
+      + (doneList.length ? ' · خلصت '+doneList.length+' من '+debts.length : '');
+  } else {
+    meta.textContent = 'لسه مفيش حاجة مسجلة';
+  }
+
+  var ul = document.getElementById('rowsDebt');
+  ul.innerHTML='';
+  if(!list.length){
+    var li=document.createElement('li'); li.className='empty';
+    li.textContent='مفيش حاجة عليك لسه. ضيف أول حاجة من تحت.';
+    ul.appendChild(li); return;
+  }
+  list.forEach(function(d){ ul.appendChild(debtRow(d)); });
+}
+
+function renderAll(){ renderMain(); renderWeek(); renderDebts(); }
 
 /* ---------- actions ---------- */
 function paint(it){
@@ -395,7 +536,7 @@ function toggle(id){
 }
 
 function setTab(tab){
-  ['tasks','week'].forEach(function(k){
+  ['tasks','week','debt'].forEach(function(k){
     document.getElementById('v-'+k).classList.toggle('on', k===tab);
   });
   Array.prototype.forEach.call(document.querySelectorAll('.tabbar button'), function(b){
@@ -443,6 +584,12 @@ mainEl.addEventListener('pointermove', function(e){
 window.addEventListener('scroll', function(){ if(pressTimer){ clearTimeout(pressTimer); pressTimer=null; } }, {passive:true});
 
 mainEl.addEventListener('click', function(e){
+  var payBtn=e.target.closest('[data-pay]');
+  if(payBtn){ var pd=findDebt(payBtn.getAttribute('data-pay')); if(pd) openPaySheet(pd); return; }
+  var dRow=e.target.closest('[data-debt-id]');
+  if(dRow){ var dd=findDebt(dRow.getAttribute('data-debt-id')); if(dd) openDebtSheet('debtEdit', dd); return; }
+  var adb=e.target.closest('[data-adddebt]');
+  if(adb){ openDebtSheet('debtNew', null); return; }
   var t=e.target.closest('[data-toggle]');
   if(t){
     if(suppressClick){ suppressClick=false; return; }
@@ -456,6 +603,13 @@ mainEl.addEventListener('click', function(e){
 
 mainEl.addEventListener('keydown', function(e){
   if(e.key!=='Enter' && e.key!==' ') return;
+  var dr=e.target.closest('[data-debt-id]');
+  if(dr){
+    e.preventDefault();
+    var one=findDebt(dr.getAttribute('data-debt-id'));
+    if(one) openDebtSheet('debtEdit', one);
+    return;
+  }
   var t=e.target.closest('.row[data-id]'); if(!t) return;
   e.preventDefault(); toggle(t.getAttribute('data-id'));
 });
@@ -510,11 +664,112 @@ function openSheet(m, item, preset){
 
 function closeSheet(){ sheet.classList.remove('open'); backdrop.classList.remove('open'); draft=null; mode=null; }
 
+/* ---------- sheets: عليّ ---------- */
+function prettyDate(isoStr){
+  var p = String(isoStr||'').split('-');
+  if(p.length<3) return '';
+  var m = Number(p[1])-1;
+  if(!(m>=0 && m<12)) return '';
+  return Number(p[2])+' '+MONTHS[m];
+}
+
+function debtSheetHtml(){
+  var h='<div class="grab"></div><h3>'+(mode==='debtNew'?'حاجة عليّ جديدة':'تعديل')+'</h3>';
+  h+=fieldHtml('اسم الحاجة','title',draft.title);
+  h+=fieldHtml('المبلغ الكامل (جنيه)','total',draft.total,'number');
+  h+=fieldHtml('سددت منها (جنيه)','paid',draft.paid,'number');
+  h+=fieldHtml('ملاحظة (اختياري)','note',draft.note);
+  if(draft.id && draft.payments && draft.payments.length){
+    var last = draft.payments[draft.payments.length-1];
+    h+='<p class="paysum">آخر دفعة: '+money(last.a)+(last.d?' · '+prettyDate(last.d):'')+'</p>';
+  }
+  h+='<div class="actions"><button type="button" class="btn primary" data-dsave>حفظ</button>'
+   + (mode==='debtEdit'?'<button type="button" class="btn danger" data-ddel>حذف</button>':'')
+   + '<button type="button" class="btn" data-cancel>إلغاء</button></div>';
+  return h;
+}
+
+function openDebtSheet(m, item){
+  mode=m;
+  draft = item ? JSON.parse(JSON.stringify(item))
+    : { id:null, title:'', note:'', total:'', paid:'', payments:[], created:TODAY };
+  sheet.innerHTML = debtSheetHtml();
+  sheet.classList.add('open'); backdrop.classList.add('open');
+  var first=sheet.querySelector('input'); if(first && m==='debtNew') setTimeout(function(){ first.focus(); }, 320);
+}
+
+function saveDebt(){
+  var title=(draft.title||'').trim();
+  if(!title){
+    var ti=sheet.querySelector('input[data-k="title"]');
+    if(ti){ ti.focus(); ti.style.borderColor='#ed313e'; }
+    return;
+  }
+  var total=num(draft.total);
+  if(total<=0){
+    var to=sheet.querySelector('input[data-k="total"]');
+    if(to){ to.focus(); to.style.borderColor='#ed313e'; }
+    return;
+  }
+  var clean = normDebt({
+    id: draft.id || uid(), title: title, note: (draft.note||'').trim(),
+    total: total, paid: num(draft.paid),
+    payments: draft.payments || [], created: draft.created || TODAY
+  });
+  var sum = clean.payments.reduce(function(a,p){ return a+p.a; }, 0);
+  if(Math.abs(sum-clean.paid) > 0.001) clean.payments = [];
+
+  if(mode==='debtNew'){ debts.push(clean); }
+  else { for(var i=0;i<debts.length;i++){ if(debts[i].id===clean.id){ debts[i]=clean; break; } } }
+  persistDebts(); renderDebts(); closeSheet();
+}
+
+function removeDebt(){
+  debts = debts.filter(function(d){ return d.id!==draft.id; });
+  persistDebts(); renderDebts(); closeSheet();
+}
+
+function paySheetHtml(){
+  return '<div class="grab"></div><h3>زود دفعة</h3>'
+    + '<p class="paysum">'+draft.title+' — فاضل '+money(draft.max)+'</p>'
+    + fieldHtml('المبلغ اللي دفعته (جنيه)','amount',draft.amount,'number')
+    + '<p class="warn" id="payWarn">المبلغ أكبر من الفاضل، هيتحسب على الفاضل بس.</p>'
+    + '<div class="actions"><button type="button" class="btn primary" data-psave>سدد</button>'
+    + '<button type="button" class="btn" data-cancel>إلغاء</button></div>';
+}
+
+function openPaySheet(d){
+  mode='pay';
+  draft = { id:d.id, title:d.title, amount:'', max:leftOf(d) };
+  sheet.innerHTML = paySheetHtml();
+  sheet.classList.add('open'); backdrop.classList.add('open');
+  var f=sheet.querySelector('input'); if(f) setTimeout(function(){ f.focus(); }, 320);
+}
+
+function savePayment(){
+  var d=findDebt(draft.id);
+  if(!d){ closeSheet(); return; }
+  var amt=num(draft.amount);
+  if(amt<=0){
+    var inp=sheet.querySelector('input[data-k="amount"]');
+    if(inp){ inp.focus(); inp.style.borderColor='#ed313e'; }
+    return;
+  }
+  var add=Math.min(amt, leftOf(d));
+  d.paid = Math.min(d.total, d.paid + add);
+  d.payments.push({ a:add, d:TODAY });
+  persistDebts(); renderDebts(); closeSheet();
+}
+
 backdrop.addEventListener('click', closeSheet);
 
 sheet.addEventListener('input', function(e){
   var k=e.target.getAttribute('data-k'); if(!k) return;
   draft[k]= e.target.value;
+  if(mode==='pay' && k==='amount'){
+    var w=document.getElementById('payWarn');
+    if(w) w.classList.toggle('on', num(e.target.value) > draft.max + 0.001);
+  }
 });
 sheet.addEventListener('click', function(e){
   var chip=e.target.closest('[data-chip]');
@@ -526,6 +781,9 @@ sheet.addEventListener('click', function(e){
     if(keep && document.activeElement && document.activeElement.tagName!=='INPUT') keep.blur();
     return;
   }
+  if(e.target.closest('[data-dsave]')){ saveDebt(); return; }
+  if(e.target.closest('[data-ddel]')){ removeDebt(); return; }
+  if(e.target.closest('[data-psave]')){ savePayment(); return; }
   if(e.target.closest('[data-save]')){ saveDraft(); return; }
   if(e.target.closest('[data-del]')){ removeDraft(); return; }
   if(e.target.closest('[data-cancel]')){ closeSheet(); }
@@ -549,8 +807,8 @@ function removeDraft(){
   persist(); renderAll(); closeSheet();
 }
 
-var BUILD = 'v5';
-var BUILD_LABEL = 'نسخة ' + BUILD + ' · 22 ديسمبر';
+var BUILD = 'v6';
+var BUILD_LABEL = 'نسخة ' + BUILD + ' · 23 ديسمبر';
 document.getElementById('todayLine').textContent = 'النهارده '+dayLabel(WEEK[TODAY_IDX]);
 document.getElementById('buildLine').textContent = BUILD_LABEL;
 renderAll();
